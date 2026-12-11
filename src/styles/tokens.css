@@ -1,0 +1,40 @@
+/* Design tokens — the single source for colours, type, radii and spacing.
+   tailwind.config.ts maps its theme onto these variables. */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #dff1f7;
+  --color-ink: #06222e;
+  --color-card: #ffffff;
+  --color-line: #b9dce8;
+  --color-soft: #3f5f6b;
+  --color-accent: #ff2e7e;
+  --color-accent-ink: #06222e;
+  --color-result: #06222e;
+  --color-result-ink: #e4f3f8;
+  --color-series-a: #4fc1c6;
+  --color-series-b: #ff2e7e;
+  --color-danger: #b4123f;
+
+  --font-sans: "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --font-num: "Space Grotesk", "IBM Plex Sans Arabic", sans-serif;
+
+  --radius-sm: 12px;
+  --radius-lg: 18px;
+
+  --content-max: 1240px;
+  --gutter: max(5vw, 16px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #06222e;
+    --color-ink: #e4f3f8;
+    --color-card: #0c3242;
+    --color-line: #1d4b5e;
+    --color-soft: #9cc0cd;
+    --color-result: #021219;
+    --color-result-ink: #e4f3f8;
+    --color-danger: #ff7a9c;
+  }
+}
