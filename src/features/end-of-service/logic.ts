@@ -23,6 +23,9 @@ export interface EosResult {
   outcome: EosOutcome
 }
 
+/** Part years count pro rata (art. 84); a year is taken as 365 days, as most payroll systems do. */
+export const DAYS_PER_YEAR = 365
+
 const OUTCOME_BY_FACTOR: [number, EosOutcome][] = [
   [0, 'resign-none'],
   [1 / 3, 'resign-third'],
@@ -40,7 +43,7 @@ export function resignationFactor(years: number, rules: EndOfServiceRules): numb
 export function calcEndOfService(input: EosInput, rules: EndOfServiceRules): EosResult {
   const days = Math.max(0, input.days)
   const wage = Math.max(0, input.wage)
-  const years = days / rules.daysPerYear
+  const years = days / DAYS_PER_YEAR
   const firstPart = Math.min(years, rules.firstYears) * wage * rules.firstRate
   const laterPart = Math.max(years - rules.firstYears, 0) * wage * rules.laterRate
   const fullAward = firstPart + laterPart
@@ -49,7 +52,7 @@ export function calcEndOfService(input: EosInput, rules: EndOfServiceRules): Eos
   let outcome: EosOutcome = 'full'
   if (input.reason === 'resign') {
     factor = resignationFactor(years, rules)
-    outcome = OUTCOME_BY_FACTOR.find(([f]) => Math.abs(f - factor) < 1e-9)?.[1] ?? 'resign-full'
+    outcome = OUTCOME_BY_FACTOR.find(([f]) => Math.abs(f - factor) < 1e-6)?.[1] ?? 'resign-full'
   }
 
   const wholeYears = Math.floor(years)
@@ -65,12 +68,4 @@ export function calcEndOfService(input: EosInput, rules: EndOfServiceRules): Eos
     amount: fullAward * factor,
     outcome,
   }
-}
-
-export const OUTCOME_TEXT: Record<EosOutcome, string> = {
-  full: 'تستحق المكافأة كاملة.',
-  'resign-none': 'خدمة أقل من سنتين عند الاستقالة: ما فيه مكافأة.',
-  'resign-third': 'استقالة بعد 2 إلى أقل من 5 سنوات: ثلث المكافأة.',
-  'resign-two-thirds': 'استقالة بعد 5 إلى أقل من 10 سنوات: ثلثا المكافأة.',
-  'resign-full': 'استقالة بعد 10 سنوات فأكثر: المكافأة كاملة.',
 }

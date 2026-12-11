@@ -1,3 +1,4 @@
+import type { DictKey } from '@/lib/i18n/ar'
 import { FieldMessage } from './FieldMessage'
 import { inputClass, labelClass } from './fieldStyles'
 
@@ -6,7 +7,7 @@ interface Props {
   label: string
   value: string
   onChange: (value: string) => void
-  error?: string | null
+  error?: DictKey | null
 }
 
 export function DateField({ id, label, value, onChange, error = null }: Props) {

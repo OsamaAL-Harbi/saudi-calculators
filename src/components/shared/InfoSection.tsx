@@ -1,25 +1,23 @@
 import { useRules } from '@/hooks/useRules'
 import { formatAmount } from '@/lib/format'
+import { useI18n } from '@/lib/i18n'
 
 export function InfoSection() {
-  const { data: rules } = useRules()
-  if (!rules) return null
+  const { t } = useI18n()
+  const { data } = useRules()
+  if (!data) return null
+  const { endOfService, zakat, gosi } = data.rules
   const items = [
-    {
-      title: 'نهاية الخدمة عند الاستقالة',
-      body: 'أقل من سنتين ما فيه مكافأة، ومن 2 إلى أقل من 5 سنوات ثلث المكافأة، ومن 5 إلى أقل من 10 سنوات ثلثيها، و10 سنوات فأكثر المكافأة كاملة. أجزاء السنة تُحسب بنسبتها.',
+    endOfService && { title: t('info.eos.title'), body: t('info.eos.body') },
+    zakat && { title: t('info.zakat.title'), body: t('info.zakat.body', { gold: zakat.nisabGoldGrams }) },
+    gosi && gosi.hazardsPct !== null && {
+      title: t('info.gosi.title'),
+      body: t('info.gosi.body', { hazards: gosi.hazardsPct, cap: formatAmount(gosi.wageCap) }),
     },
-    {
-      title: 'نصاب الزكاة',
-      body: `النصاب قيمة ${rules.zakat.nisabGoldGrams} غرام ذهب. إذا كان مجموع مالك بعد خصم الديون الحالّة أقل من النصاب فما عليك زكاة.`,
-    },
-    {
-      title: 'اشتراك التأمينات',
-      body: `غير السعودي ما يُخصم من راتبه شيء، وصاحب العمل يدفع عنه ${rules.gosi.employerNonSaudiRatePct}% للأخطار المهنية. للسعودي يدفع صاحب العمل تقريباً ${rules.gosi.employerSaudiRatePct}% إضافية، بحد أعلى للأجر ${formatAmount(rules.gosi.wageCap)} ريال.`,
-    },
-  ]
+  ].filter((x): x is { title: string; body: string } => Boolean(x))
+  if (items.length === 0) return null
   return (
-    <section aria-label="معلومات" className="px-gutter pb-[clamp(24px,4vw,56px)]">
+    <section aria-label={t('nav.about')} className="px-gutter pb-[clamp(24px,4vw,56px)]">
       <div className="mx-auto grid max-w-content grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-5">
         {items.map((i) => (
           <div key={i.title}>

@@ -1,31 +1,42 @@
+import { CalculatorPage } from '@/components/layout/CalculatorPage'
 import { CalculatorShell, FormPanel, TwoCols } from '@/components/shared/CalculatorShell'
-import { ResultPanel } from '@/components/shared/ResultPanel'
+import { ResultPanel, type ResultLine } from '@/components/shared/ResultPanel'
 import { NumberField } from '@/components/ui/NumberField'
 import { Segmented } from '@/components/ui/Segmented'
 import { pickEnum, usePersistedForm } from '@/hooks/usePersistedForm'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatAmount, formatPercent } from '@/lib/format'
+import { useI18n } from '@/lib/i18n'
 import { amountSchema, parseField } from '@/lib/validation'
 import type { ZakatRules } from '@/types/rules'
-import { calcZakat, STATUS_TEXT, type ZakatYear } from './logic'
+import { calculatorMeta } from '../registry'
+import { calcZakat, type ZakatYear } from './logic'
 
+const META = calculatorMeta('zakat')
 const YEARS = ['hijri', 'gregorian'] as const satisfies readonly ZakatYear[]
-const DEFAULTS = { cash: '60000', gold: '10000', investments: '15000', receivables: '0', debts: '5000', goldPrice: '420', year: 'hijri' }
+const DEFAULTS = { cash: '60000', gold: '10000', investments: '15000', receivables: '0', debts: '5000', goldPrice: '420', silverPrice: '', year: 'hijri' }
 
 export default function ZakatPage() {
-  useDocumentTitle('حاسبة الزكاة')
-  return <CalculatorShell>{(rules) => <Zakat rules={rules.zakat} />}</CalculatorShell>
+  return (
+    <CalculatorPage meta={META}>
+      <CalculatorShell calculator="zakat" pick="zakat">
+        {(rules) => <Zakat rules={rules} />}
+      </CalculatorShell>
+    </CalculatorPage>
+  )
 }
 
 function Zakat({ rules }: { rules: ZakatRules }) {
+  const { t } = useI18n()
   const [f, set] = usePersistedForm('zakat', DEFAULTS)
-  const year = pickEnum(f.year, YEARS, 'hijri')
-  const cash = parseField(amountSchema, f.cash, 0)
-  const gold = parseField(amountSchema, f.gold, 0)
-  const investments = parseField(amountSchema, f.investments, 0)
-  const receivables = parseField(amountSchema, f.receivables, 0)
-  const debts = parseField(amountSchema, f.debts, 0)
-  const goldPrice = parseField(amountSchema, f.goldPrice, 0)
+  const year = rules.rateGregorian === null ? 'hijri' : pickEnum(f.year, YEARS, 'hijri')
+  const field = (k: 'cash' | 'gold' | 'investments' | 'receivables' | 'debts' | 'goldPrice' | 'silverPrice') => parseField(amountSchema, f[k], 0)
+  const cash = field('cash')
+  const gold = field('gold')
+  const investments = field('investments')
+  const receivables = field('receivables')
+  const debts = field('debts')
+  const goldPrice = field('goldPrice')
+  const silverPrice = field('silverPrice')
 
   const r = calcZakat(
     {
@@ -35,62 +46,84 @@ function Zakat({ rules }: { rules: ZakatRules }) {
       receivables: receivables.value,
       debts: debts.value,
       goldPricePerGram: goldPrice.value,
+      silverPricePerGram: rules.nisabSilverGrams === null ? 0 : silverPrice.value,
       year,
     },
     rules,
   )
+  const pct = (rate: number) => formatPercent(rate, rate === 0.025 ? 1 : 4)
+
+  const lines: ResultLine[] = [
+    { label: t('zakat.assets'), value: formatAmount(r.assets) },
+    { label: t('zakat.net'), value: formatAmount(r.net) },
+    { label: t('zakat.nisabGold', { grams: rules.nisabGoldGrams }), value: formatAmount(r.nisabGold) },
+  ]
+  if (r.nisabSilver !== null && rules.nisabSilverGrams !== null) {
+    lines.push({ label: t('zakat.nisabSilver', { grams: rules.nisabSilverGrams }), value: formatAmount(r.nisabSilver) })
+    lines.push({ label: t('zakat.nisabUsed'), value: formatAmount(r.nisab) })
+  }
+  lines.push({ label: t('zakat.rate'), value: pct(r.rate) }, { label: t('zakat.amount'), value: formatAmount(r.zakat), highlight: true })
 
   return (
     <>
-      <FormPanel title="حاسبة الزكاة" description="زكاة المال 2.5% إذا بلغ النصاب وحال عليه الحول.">
+      <FormPanel title={t('calc.zakat')} description={t('calc.zakat.desc')}>
         <TwoCols>
-          <NumberField id="z-cash" label="النقد والأرصدة البنكية" value={f.cash} onChange={(v) => set('cash', v)} error={cash.error} />
-          <NumberField id="z-gold" label="الذهب والفضة المدّخرة (قيمتها)" value={f.gold} onChange={(v) => set('gold', v)} error={gold.error} />
-          <NumberField id="z-inv" label="أسهم وعروض تجارة (القيمة السوقية)" value={f.investments} onChange={(v) => set('investments', v)} error={investments.error} />
-          <NumberField id="z-rec" label="ديون لك مرجوّ سدادها" value={f.receivables} onChange={(v) => set('receivables', v)} error={receivables.error} />
+          <NumberField id="z-cash" label={t('zakat.cash')} value={f.cash} onChange={(v) => set('cash', v)} error={cash.error} />
+          <NumberField id="z-gold" label={t('zakat.gold')} value={f.gold} onChange={(v) => set('gold', v)} error={gold.error} />
+          <NumberField id="z-inv" label={t('zakat.investments')} value={f.investments} onChange={(v) => set('investments', v)} error={investments.error} />
+          <NumberField id="z-rec" label={t('zakat.receivables')} value={f.receivables} onChange={(v) => set('receivables', v)} error={receivables.error} />
         </TwoCols>
-        <NumberField id="z-debt" label="ديون عليك حالّة (تُخصم)" value={f.debts} onChange={(v) => set('debts', v)} error={debts.error} />
+        <NumberField id="z-debt" label={t('zakat.debts')} value={f.debts} onChange={(v) => set('debts', v)} error={debts.error} />
         <NumberField
           id="z-gp"
-          label="سعر غرام الذهب عيار 24 اليوم (ريال)"
+          label={t('zakat.goldPrice')}
           value={f.goldPrice}
           onChange={(v) => set('goldPrice', v)}
           error={goldPrice.error}
-          hint={`السعر المكتوب مثال فقط، حدّثه بسعر اليوم. النصاب = قيمة ${rules.nisabGoldGrams} غرام ذهب.`}
+          hint={t('zakat.goldPriceHint', { grams: rules.nisabGoldGrams })}
         />
-        <Segmented
-          id="z-year"
-          label="نوع السنة"
-          value={year}
-          onChange={(v) => set('year', v)}
-          options={[
-            { value: 'hijri', label: `سنة هجرية (${formatPercent(rules.rateHijri, 1)})` },
-            { value: 'gregorian', label: `سنة ميلادية (${formatPercent(rules.rateGregorian, 4)})` },
-          ]}
-        />
+        {rules.nisabSilverGrams !== null && (
+          <NumberField
+            id="z-sp"
+            label={t('zakat.silverPrice')}
+            value={f.silverPrice}
+            onChange={(v) => set('silverPrice', v)}
+            error={silverPrice.error}
+            hint={t('zakat.silverPriceHint', { grams: rules.nisabSilverGrams })}
+          />
+        )}
+        {rules.rateGregorian !== null && (
+          <Segmented
+            id="z-year"
+            label={t('zakat.year')}
+            value={year}
+            onChange={(v) => set('year', v)}
+            options={[
+              { value: 'hijri', label: t('zakat.year.hijri', { rate: pct(rules.rateHijri) }) },
+              { value: 'gregorian', label: t('zakat.year.gregorian', { rate: pct(rules.rateGregorian) }) },
+            ]}
+          />
+        )}
       </FormPanel>
       <ResultPanel
         id="z"
-        label="الزكاة الواجبة"
+        calculator="zakat"
+        path={META.path}
+        inputs={{ ...f, year }}
+        label={t('zakat.result')}
         amount={r.zakat}
-        note={STATUS_TEXT[r.status]}
+        note={t(`zakat.status.${r.status}`)}
         segments={[
           { value: Math.min(r.net, r.nisab), color: 'a' },
           { value: Math.max(r.net - r.nisab, 0), color: 'a' },
           { value: Math.max(r.nisab - r.net, 0), color: 'b' },
         ]}
         legend={[
-          { label: 'مالك الخاضع للزكاة', color: 'a' },
-          { label: 'النصاب', color: 'b' },
+          { label: t('zakat.legend.wealth'), color: 'a' },
+          { label: t('zakat.legend.nisab'), color: 'b' },
         ]}
-        lines={[
-          { label: 'مجموع الأموال', value: formatAmount(r.assets) },
-          { label: 'بعد خصم الديون', value: formatAmount(r.net) },
-          { label: `النصاب (${rules.nisabGoldGrams} غرام ذهب)`, value: formatAmount(r.nisab) },
-          { label: 'النسبة', value: formatPercent(r.rate, year === 'hijri' ? 1 : 4) },
-          { label: 'الزكاة', value: formatAmount(r.zakat), highlight: true },
-        ]}
-        copyText={`الزكاة الواجبة: ${formatAmount(r.zakat)} ريال\nالمال الخاضع للزكاة: ${formatAmount(r.net)} ريال\nالنصاب: ${formatAmount(r.nisab)} ريال`}
+        lines={lines}
+        copyText={t('zakat.copy', { amount: formatAmount(r.zakat), net: formatAmount(r.net), nisab: formatAmount(r.nisab) })}
       />
     </>
   )

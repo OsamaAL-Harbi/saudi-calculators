@@ -1,7 +1,7 @@
-import { DEFAULT_RULES } from '@/services/rulesService'
+import { OFFICIAL } from '@/test/officialRules'
 import { calcEndOfService, resignationFactor } from './logic'
 
-const rules = DEFAULT_RULES.endOfService
+const rules = OFFICIAL.endOfService
 
 describe('calcEndOfService', () => {
   it('matches the first version for 7y9m at 12,000 (contract end)', () => {

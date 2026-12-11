@@ -1,7 +1,7 @@
-import { DEFAULT_RULES } from '@/services/rulesService'
+import { OFFICIAL } from '@/test/officialRules'
 import { calcVat } from './logic'
 
-const rules = DEFAULT_RULES.vat
+const rules = OFFICIAL.vat
 
 describe('calcVat', () => {
   it('extracts 15% from a gross amount', () => {

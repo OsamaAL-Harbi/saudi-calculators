@@ -1,63 +1,72 @@
+import { CalculatorPage } from '@/components/layout/CalculatorPage'
 import { CalculatorShell, FormPanel } from '@/components/shared/CalculatorShell'
 import { ResultPanel } from '@/components/shared/ResultPanel'
 import { NumberField } from '@/components/ui/NumberField'
 import { Segmented } from '@/components/ui/Segmented'
 import { pickEnum, usePersistedForm } from '@/hooks/usePersistedForm'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatAmount, formatPercent } from '@/lib/format'
+import { useI18n } from '@/lib/i18n'
 import { amountSchema, parseField } from '@/lib/validation'
 import type { VatRules } from '@/types/rules'
+import { calculatorMeta } from '../registry'
 import { calcVat, type VatMode } from './logic'
 
+const META = calculatorMeta('vat')
 const MODES = ['extract', 'add'] as const satisfies readonly VatMode[]
 const DEFAULTS = { amount: '1150', mode: 'extract' }
 
 export default function VatPage() {
-  useDocumentTitle('حاسبة ضريبة القيمة المضافة')
-  return <CalculatorShell>{(rules) => <Vat rules={rules.vat} />}</CalculatorShell>
+  return (
+    <CalculatorPage meta={META}>
+      <CalculatorShell calculator="vat" pick="vat">
+        {(rules) => <Vat rules={rules} />}
+      </CalculatorShell>
+    </CalculatorPage>
+  )
 }
 
 function Vat({ rules }: { rules: VatRules }) {
+  const { t } = useI18n()
   const [f, set] = usePersistedForm('vat', DEFAULTS)
   const mode = pickEnum(f.mode, MODES, 'extract')
   const amount = parseField(amountSchema, f.amount, 0)
   const r = calcVat(amount.value, mode, rules)
-  const pct = formatPercent(rules.rate)
+  const rate = formatPercent(rules.rate)
 
   return (
     <>
-      <FormPanel title="ضريبة القيمة المضافة" description={`النسبة في السعودية ${pct}.`}>
-        <NumberField id="v-amt" label="المبلغ (ريال)" value={f.amount} onChange={(v) => set('amount', v)} error={amount.error} />
+      <FormPanel title={t('calc.vat')} description={t('vat.desc', { rate })}>
+        <NumberField id="v-amt" label={t('vat.amount')} value={f.amount} onChange={(v) => set('amount', v)} error={amount.error} />
         <Segmented
           id="v-mode"
-          label="نوع الحساب"
+          label={t('vat.mode')}
           value={mode}
           onChange={(v) => set('mode', v)}
-          options={[
-            { value: 'extract', label: 'المبلغ يشمل الضريبة (استخراجها)' },
-            { value: 'add', label: 'المبلغ بدون ضريبة (إضافتها)' },
-          ]}
+          options={MODES.map((m) => ({ value: m, label: t(`vat.mode.${m}`) }))}
         />
       </FormPanel>
       <ResultPanel
         id="v"
-        label="قيمة الضريبة"
+        calculator="vat"
+        path={META.path}
+        inputs={{ ...f, mode }}
+        label={t('vat.result')}
         amount={r.tax}
-        note={mode === 'extract' ? 'استخرجنا الضريبة من المبلغ الإجمالي.' : 'أضفنا الضريبة على المبلغ.'}
+        note={t(`vat.note.${mode}`)}
         segments={[
           { value: r.net, color: 'a' },
           { value: r.tax, color: 'b' },
         ]}
         legend={[
-          { label: 'المبلغ قبل الضريبة', color: 'a' },
-          { label: `الضريبة ${pct}`, color: 'b' },
+          { label: t('vat.legend.net'), color: 'a' },
+          { label: t('vat.legend.tax', { rate }), color: 'b' },
         ]}
         lines={[
-          { label: 'قبل الضريبة', value: formatAmount(r.net) },
-          { label: `الضريبة ${pct}`, value: formatAmount(r.tax), highlight: true },
-          { label: 'الإجمالي مع الضريبة', value: formatAmount(r.total) },
+          { label: t('vat.net'), value: formatAmount(r.net) },
+          { label: t('vat.tax', { rate }), value: formatAmount(r.tax), highlight: true },
+          { label: t('vat.total'), value: formatAmount(r.total) },
         ]}
-        copyText={`قبل الضريبة: ${formatAmount(r.net)} ريال\nالضريبة ${pct}: ${formatAmount(r.tax)} ريال\nالإجمالي: ${formatAmount(r.total)} ريال`}
+        copyText={t('vat.copy', { net: formatAmount(r.net), rate, tax: formatAmount(r.tax), total: formatAmount(r.total) })}
       />
     </>
   )

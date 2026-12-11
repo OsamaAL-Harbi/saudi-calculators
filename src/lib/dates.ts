@@ -16,3 +16,21 @@ export function daysBetween(start: string, end: string): number | null {
   if (s === null || e === null) return null
   return Math.round((e - s) / 86_400_000)
 }
+
+/** Today's local date as YYYY-MM-DD (never toISOString, which is UTC). */
+export function todayLocal(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** Formats a YYYY-MM-DD or ISO timestamp for display in the chosen language, Gregorian calendar, Western digits. */
+export function formatDate(value: string, lang: 'ar' | 'en'): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? parseIsoDay(value) : Date.parse(value)
+  if (day === null || Number.isNaN(day)) return value
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : undefined,
+  }).format(day)
+}

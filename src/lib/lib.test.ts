@@ -34,3 +34,15 @@ describe('validation', () => {
     expect(parseField(percentSchema, '9.75', 0).value).toBe(9.75)
   })
 })
+
+describe('isAdminSegment', () => {
+  it('matches only the path whose hash was built in', async () => {
+    const { isAdminSegment } = await import('./adminPath')
+    // sha256('ctrl-abc123def456ghi')
+    const hash = 'cdb1860308997d162341ef2c9314bd479ec9a8a0f2d673c38cc3b200daed49db'
+    expect(await isAdminSegment('ctrl-abc123def456ghi', hash)).toBe(true)
+    expect(await isAdminSegment('ctrl-abc123def456ghi', '')).toBe(false)
+    expect(await isAdminSegment('ctrl-abc123def456ghx', hash)).toBe(false)
+    expect(await isAdminSegment('zakat', hash)).toBe(false)
+  })
+})

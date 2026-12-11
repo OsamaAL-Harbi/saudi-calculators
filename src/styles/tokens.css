@@ -27,7 +27,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --color-bg: #06222e;
     --color-ink: #e4f3f8;
     --color-card: #0c3242;
@@ -37,4 +37,20 @@
     --color-result-ink: #e4f3f8;
     --color-danger: #ff7a9c;
   }
+}
+
+/* Explicit choice from the theme toggle wins over the system setting. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #06222e;
+  --color-ink: #e4f3f8;
+  --color-card: #0c3242;
+  --color-line: #1d4b5e;
+  --color-soft: #9cc0cd;
+  --color-result: #021219;
+  --color-result-ink: #e4f3f8;
+  --color-danger: #ff7a9c;
 }

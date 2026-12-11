@@ -1,3 +1,4 @@
+import type { DictKey } from '@/lib/i18n/ar'
 import { FieldMessage } from './FieldMessage'
 import { inputClass, labelClass } from './fieldStyles'
 
@@ -6,7 +7,7 @@ interface Props {
   label: string
   value: string
   onChange: (value: string) => void
-  error?: string | null
+  error?: DictKey | null
   hint?: string
   disabled?: boolean
   step?: number
@@ -26,7 +27,7 @@ export function NumberField({ id, label, value, onChange, error = null, hint, di
         type="number"
         inputMode="decimal"
         min={0}
-        max={max}
+        {...(max !== undefined ? { max } : {})}
         step={step ?? 'any'}
         value={value}
         disabled={disabled}

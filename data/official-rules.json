@@ -1,0 +1,76 @@
+{
+  "snapshotDate": "2026-12-11",
+  "allowedDomains": [
+    { "domain": "hrsd.gov.sa", "entity_ar": "وزارة الموارد البشرية والتنمية الاجتماعية", "entity_en": "Ministry of Human Resources and Social Development" },
+    { "domain": "gosi.gov.sa", "entity_ar": "المؤسسة العامة للتأمينات الاجتماعية", "entity_en": "General Organization for Social Insurance" },
+    { "domain": "zatca.gov.sa", "entity_ar": "هيئة الزكاة والضريبة والجمارك", "entity_en": "Zakat, Tax and Customs Authority" },
+    { "domain": "boe.gov.sa", "entity_ar": "هيئة الخبراء بمجلس الوزراء", "entity_en": "Bureau of Experts at the Council of Ministers" },
+    { "domain": "alifta.gov.sa", "entity_ar": "الرئاسة العامة للبحوث العلمية والإفتاء", "entity_en": "General Presidency of Scholarly Research and Ifta" },
+    { "domain": "sama.gov.sa", "entity_ar": "البنك المركزي السعودي", "entity_en": "Saudi Central Bank" },
+    { "domain": "my.gov.sa", "entity_ar": "المنصة الوطنية الموحدة", "entity_en": "Unified National Platform" },
+    { "domain": "stats.gov.sa", "entity_ar": "الهيئة العامة للإحصاء", "entity_en": "General Authority for Statistics" },
+    { "domain": "data.gov.sa", "entity_ar": "منصة البيانات المفتوحة", "entity_en": "Open Data Platform" }
+  ],
+  "sources": [
+    {
+      "slug": "hrsd-labor-law",
+      "domain": "hrsd.gov.sa",
+      "name_ar": "نظام العمل — وزارة الموارد البشرية والتنمية الاجتماعية",
+      "name_en": "Labor Law — Ministry of Human Resources and Social Development",
+      "short_ar": "الموارد البشرية",
+      "short_en": "MHRSD",
+      "homepage_url": "https://www.hrsd.gov.sa",
+      "check_url": "https://www.hrsd.gov.sa/knowledge-centre/%D9%86%D8%B8%D8%A7%D9%85-%D8%A7%D9%84%D8%B9%D9%85%D9%84",
+      "fetch_method": "page_hash"
+    },
+    {
+      "slug": "gosi-contributions",
+      "domain": "gosi.gov.sa",
+      "name_ar": "دليل الاشتراكات — المؤسسة العامة للتأمينات الاجتماعية",
+      "name_en": "Contributions guide — General Organization for Social Insurance",
+      "short_ar": "التأمينات الاجتماعية",
+      "short_en": "GOSI",
+      "homepage_url": "https://www.gosi.gov.sa",
+      "check_url": "https://awareness.gosi.gov.sa/pdf/Contributions.pdf",
+      "fetch_method": "page_hash"
+    },
+    {
+      "slug": "zatca-vat",
+      "domain": "zatca.gov.sa",
+      "name_ar": "عن ضريبة القيمة المضافة — هيئة الزكاة والضريبة والجمارك",
+      "name_en": "About VAT — Zakat, Tax and Customs Authority",
+      "short_ar": "هيئة الزكاة والضريبة",
+      "short_en": "ZATCA",
+      "homepage_url": "https://zatca.gov.sa",
+      "check_url": "https://zatca.gov.sa/ar/RulesRegulations/VAT/Pages/About-Vat.aspx",
+      "fetch_method": "page_hash"
+    },
+    {
+      "slug": "zatca-zakat-individuals",
+      "domain": "zatca.gov.sa",
+      "name_ar": "الدليل الإرشادي للأحكام الفقهية لزكاة الأفراد — هيئة الزكاة والضريبة والجمارك",
+      "name_en": "Guide to zakat rulings for individuals — Zakat, Tax and Customs Authority",
+      "short_ar": "هيئة الزكاة والضريبة",
+      "short_en": "ZATCA",
+      "homepage_url": "https://zatca.gov.sa",
+      "check_url": "https://zatca.gov.sa/ar/HelpCenter/guidelines/Documents/Zakat_Individual.pdf",
+      "fetch_method": "page_hash"
+    }
+  ],
+  "rules": [
+    { "key": "eos.first_years", "calculator": "end-of-service", "value": 5, "unit": "years", "label_ar": "عدد السنوات الأولى بنصف أجر شهر", "label_en": "Years paid at half a month's wage", "source": "hrsd-labor-law", "section_ar": "نظام العمل، المادة 84", "section_en": "Labor Law, art. 84", "published_at": "2005-09-27", "note": "تحقق من نص المادة 84 في الرابط." },
+    { "key": "eos.first_rate", "calculator": "end-of-service", "value": 0.5, "unit": "months_per_year", "label_ar": "أجر كل سنة من السنوات الأولى (بالأشهر)", "label_en": "Months of wage per early year", "source": "hrsd-labor-law", "section_ar": "نظام العمل، المادة 84", "section_en": "Labor Law, art. 84", "published_at": "2005-09-27", "note": "تحقق من نص المادة 84 في الرابط." },
+    { "key": "eos.later_rate", "calculator": "end-of-service", "value": 1, "unit": "months_per_year", "label_ar": "أجر كل سنة بعد السنوات الأولى (بالأشهر)", "label_en": "Months of wage per later year", "source": "hrsd-labor-law", "section_ar": "نظام العمل، المادة 84", "section_en": "Labor Law, art. 84", "published_at": "2005-09-27", "note": "تحقق من نص المادة 84 في الرابط." },
+    { "key": "eos.resignation", "calculator": "end-of-service", "value": [ { "minYears": 0, "factor": 0 }, { "minYears": 2, "factor": 0.3333333333333333 }, { "minYears": 5, "factor": 0.6666666666666666 }, { "minYears": 10, "factor": 1 } ], "unit": "brackets", "label_ar": "نسبة المكافأة عند الاستقالة حسب مدة الخدمة", "label_en": "Share of the award on resignation by years of service", "source": "hrsd-labor-law", "section_ar": "نظام العمل، المادة 85", "section_en": "Labor Law, art. 85", "published_at": "2005-09-27", "note": "تحقق من نص المادة 85 في الرابط." },
+    { "key": "zakat.nisab_gold_grams", "calculator": "zakat", "value": 85, "unit": "grams", "label_ar": "نصاب الذهب", "label_en": "Gold nisab", "source": "zatca-zakat-individuals", "section_ar": "الدليل الإرشادي لزكاة الأفراد — النصاب", "section_en": "Individuals' zakat guide — nisab", "published_at": "2023-03-01", "note": "ورد في نتائج البحث من الدليل: 85 غراماً من الذهب الخالص." },
+    { "key": "zakat.nisab_silver_grams", "calculator": "zakat", "value": 595, "unit": "grams", "label_ar": "نصاب الفضة", "label_en": "Silver nisab", "source": "zatca-zakat-individuals", "section_ar": "الدليل الإرشادي لزكاة الأفراد — النصاب", "section_en": "Individuals' zakat guide — nisab", "published_at": "2023-03-01", "note": "لم يظهر الرقم 595 في نتائج البحث. تحقق منه في الدليل قبل الإطلاق." },
+    { "key": "zakat.rate_hijri", "calculator": "zakat", "value": 0.025, "unit": "fraction", "label_ar": "نسبة الزكاة للسنة الهجرية (ربع العشر)", "label_en": "Zakat rate for a Hijri year", "source": "zatca-zakat-individuals", "section_ar": "الدليل الإرشادي لزكاة الأفراد — مقدار الزكاة", "section_en": "Individuals' zakat guide — rate", "published_at": "2023-03-01", "note": "ورد في نتائج البحث من الدليل: ربع العشر 2.5%." },
+    { "key": "zakat.rate_gregorian", "calculator": "zakat", "value": 0.025775, "unit": "fraction", "label_ar": "نسبة الزكاة للسنة الميلادية", "label_en": "Zakat rate for a Gregorian year", "source": "zatca-zakat-individuals", "section_ar": "الدليل الإرشادي لزكاة الأفراد", "section_en": "Individuals' zakat guide", "published_at": "2023-03-01", "note": "لم تظهر نسبة 2.5775% في نتائج البحث. تحقق منها في الدليل، وإذا لم ترد فيه أخفِ خيار السنة الميلادية من لوحة الأدمن." },
+    { "key": "gosi.wage_cap", "calculator": "salary", "value": 45000, "unit": "sar", "label_ar": "أعلى أجر شهري خاضع للاشتراك", "label_en": "Maximum monthly contributory wage", "source": "gosi-contributions", "section_ar": "دليل الاشتراكات", "section_en": "Contributions guide", "published_at": "2024-07-03", "note": "الرقم متفق عليه في المصادر الثانوية. تحقق من وروده في دليل الاشتراكات." },
+    { "key": "gosi.annuity_legacy_pct", "calculator": "salary", "value": 9, "unit": "percent", "label_ar": "نسبة المعاشات على الموظف (المسجّل قبل 3 يوليو 2024)", "label_en": "Employee annuity rate (registered before 3 July 2024)", "source": "gosi-contributions", "section_ar": "دليل الاشتراكات — فرع المعاشات", "section_en": "Contributions guide — annuities", "published_at": "2024-07-03", "note": "تحقق من النسبة في دليل الاشتراكات." },
+    { "key": "gosi.annuity_new_schedule", "calculator": "salary", "value": [ { "from": "2024-07-03", "pct": 9 }, { "from": "2025-07-01", "pct": 9.5 }, { "from": "2026-07-01", "pct": 10 }, { "from": "2027-07-01", "pct": 10.5 }, { "from": "2028-07-01", "pct": 11 } ], "unit": "schedule", "label_ar": "نسبة المعاشات على الموظف المسجّل من 3 يوليو 2024 (تدرّج سنوي)", "label_en": "Employee annuity rate for those registered from 3 July 2024 (yearly steps)", "source": "gosi-contributions", "section_ar": "دليل الاشتراكات — الزيادة التدريجية", "section_en": "Contributions guide — gradual increase", "published_at": "2024-07-03", "note": "الجدول ورد في نتائج البحث منسوباً لهذا الملف (9، 9.5، 10، 10.5، 11). تحقق منه." },
+    { "key": "gosi.saned_pct", "calculator": "salary", "value": 0.75, "unit": "percent", "label_ar": "نسبة ساند (التعطل عن العمل) على كل طرف", "label_en": "SANED (unemployment) rate per side", "source": "gosi-contributions", "section_ar": "دليل الاشتراكات — ساند", "section_en": "Contributions guide — SANED", "published_at": "2024-07-03", "note": "أغلب المصادر الثانوية تذكر 0.75%، وأحدها ذكر 1%. تحقق منها." },
+    { "key": "gosi.hazards_pct", "calculator": "salary", "value": 2, "unit": "percent", "label_ar": "نسبة الأخطار المهنية (على صاحب العمل فقط)", "label_en": "Occupational hazards rate (employer only)", "source": "gosi-contributions", "section_ar": "دليل الاشتراكات — الأخطار المهنية", "section_en": "Contributions guide — occupational hazards", "published_at": "2024-07-03", "note": "المصادر الثانوية تذكر 2%، وصفحة قديمة في موقع التأمينات ذُكر أنها تقول 1.5%. تحقق منها." },
+    { "key": "vat.rate", "calculator": "vat", "value": 0.15, "unit": "fraction", "label_ar": "نسبة ضريبة القيمة المضافة", "label_en": "VAT rate", "source": "zatca-vat", "section_ar": "عن ضريبة القيمة المضافة — رفع النسبة إلى 15% من 1 يوليو 2020", "section_en": "About VAT — raised to 15% from 1 July 2020", "published_at": "2020-07-01", "note": "مؤكدة من أدلة الهيئة وخبرها الرسمي في نتائج البحث." }
+  ]
+}

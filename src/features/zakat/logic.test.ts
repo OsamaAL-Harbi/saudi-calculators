@@ -1,8 +1,8 @@
-import { DEFAULT_RULES } from '@/services/rulesService'
+import { OFFICIAL } from '@/test/officialRules'
 import { calcZakat } from './logic'
 
-const rules = DEFAULT_RULES.zakat
-const base = { cash: 60000, gold: 10000, investments: 15000, receivables: 0, debts: 5000, goldPricePerGram: 420, year: 'hijri' as const }
+const rules = OFFICIAL.zakat
+const base = { cash: 60000, gold: 10000, investments: 15000, receivables: 0, debts: 5000, goldPricePerGram: 420, silverPricePerGram: 0, year: 'hijri' as const }
 
 describe('calcZakat', () => {
   it('matches the first version for the sample inputs', () => {
@@ -29,5 +29,13 @@ describe('calcZakat', () => {
 
   it('never lets debts push wealth below zero', () => {
     expect(calcZakat({ ...base, debts: 1e6 }, rules).net).toBe(0)
+  })
+
+  it('uses the lower of the gold and silver nisab when a silver price is given', () => {
+    const r = calcZakat({ ...base, cash: 20000, gold: 0, investments: 0, debts: 0, silverPricePerGram: 5 }, rules)
+    expect(r.nisabSilver).toBeCloseTo(2975)
+    expect(r.nisab).toBeCloseTo(2975)
+    expect(r.status).toBe('due')
+    expect(r.zakat).toBeCloseTo(500)
   })
 })
