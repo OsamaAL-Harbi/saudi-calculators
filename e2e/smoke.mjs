@@ -1,9 +1,19 @@
 // Browser check: every calculator gives the same numbers as the first single-file version,
 // on a phone-sized screen, with no page errors and no sideways scroll.
+// Also checks both languages, the home and sources pages, CSP violations and the hidden admin path.
 // Usage: node e2e/smoke.mjs <new-app-url> [path-to-original-index.html]
+//   ADMIN_URL=<url of a build made with ADMIN_PATH and Supabase settings> ADMIN_PATH=ctrl-... also checks the admin gate.
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-const { chromium } = require('playwright')
+let pw
+try {
+  pw = require('playwright')
+} catch {
+  pw = require('/opt/node-tools/node_modules/playwright')
+}
+const { chromium } = pw
+// Fonts load from Google; this sandbox's network may block that host. Not an app error.
+const ignorable = (t) => /fonts\.googleapis\.com|ERR_TUNNEL|ERR_PROXY/.test(t)
 
 const APP = process.argv[2] ?? 'http://localhost:4173'
 const ORIGINAL = process.argv[3]
@@ -43,7 +53,7 @@ let failures = 0
 
 const app = await ctx.newPage()
 app.on('pageerror', (e) => errors.push(`app: ${e.message}`))
-app.on('console', (m) => m.type() === 'error' && errors.push(`app console: ${m.text()}`))
+app.on('console', (m) => m.type() === 'error' && !ignorable(m.text()) && errors.push(`app console: ${m.text()}`))
 const orig = ORIGINAL ? await ctx.newPage() : null
 if (orig) await orig.goto(`file://${ORIGINAL}`)
 
@@ -94,7 +104,68 @@ const first = await app.evaluate(() => document.activeElement?.textContent?.trim
 console.log(`${first === 'تخطَّ إلى المحتوى' ? 'PASS' : 'FAIL'} first Tab lands on skip link (${first})`)
 if (first !== 'تخطَّ إلى المحتوى') failures++
 
+const check = (ok, label) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${label}`)
+  if (!ok) failures++
+}
+
+// Home page lists the four calculators and filters them.
+await app.goto(APP + '/')
+check((await app.locator('#home-list a').count()) === 4, 'home lists 4 calculators')
+await app.fill('#home-q', 'زكاه')
+check((await app.locator('#home-list a').count()) === 1, 'home search folds Arabic letters (زكاه → الزكاة)')
+
+// Every "original source" link on the sources page points to an official gov.sa host.
+await app.goto(APP + '/sources')
+await app.waitForSelector('text=المصدر الأصلي')
+const hrefs = await app.$$eval('a', (as) => as.filter((a) => a.textContent?.includes('المصدر الأصلي')).map((a) => a.href))
+check(hrefs.length > 0 && hrefs.every((h) => new URL(h).protocol === 'https:' && new URL(h).hostname.endsWith('.gov.sa')), `sources page: ${hrefs.length} links, all https *.gov.sa`)
+await app.fill('#r-q', 'نصاب')
+await app.waitForTimeout(500)
+check((await app.textContent('[role=status]'))?.includes('2') ?? false, 'rule search finds the two nisab rules')
+
+// English: every calculator renders left-to-right without sideways scroll.
+for (const path of ['/end-of-service', '/zakat', '/salary', '/vat']) {
+  await app.goto(`${APP}${path}?lang=en`)
+  await app.waitForSelector('h1')
+  const dir = await app.evaluate(() => document.documentElement.dir)
+  const sw = await app.evaluate(() => document.documentElement.scrollWidth)
+  check(dir === 'ltr' && sw <= 390, `English ${path}: dir=${dir}, width ${sw}px`)
+}
+await app.screenshot({ path: 'e2e/screenshots/mobile-en.png', fullPage: true })
+await app.goto(`${APP}/end-of-service?lang=ar`)
+await app.waitForSelector('h1')
+
+// Theme toggle switches to an explicit theme and survives reload.
+await app.click('header button[aria-label*=":"]')
+const theme = await app.evaluate(() => document.documentElement.dataset.theme ?? 'system')
+await app.reload()
+check((await app.evaluate(() => document.documentElement.dataset.theme ?? 'system')) === theme && theme !== 'system', `theme toggle kept after reload (${theme})`)
+
+// A guessed admin path is an ordinary 404.
+await app.goto(APP + '/ctrl-guessedguessed123')
+check((await app.textContent('h1, h2'))?.includes('الصفحة غير موجودة') ?? false, 'guessed admin path shows the normal 404')
+
+// PWA basics.
+const manifest = await (await app.request.get(APP + '/manifest.webmanifest')).json()
+check(manifest.icons?.length >= 2 && manifest.display === 'standalone', 'web app manifest is valid')
+check((await app.request.get(APP + '/sitemap.xml')).ok(), 'sitemap.xml served')
+
 await app.screenshot({ path: 'e2e/screenshots/mobile.png', fullPage: true })
+
+if (process.env.ADMIN_URL && process.env.ADMIN_PATH) {
+  const admin = await ctx.newPage()
+  admin.on('pageerror', (e) => errors.push(`admin: ${e.message}`))
+  await admin.goto(`${process.env.ADMIN_URL}/${process.env.ADMIN_PATH}`)
+  await admin.waitForSelector('#a-email', { timeout: 10000 }).catch(() => null)
+  check((await admin.locator('#a-email').count()) === 1, 'real admin path shows the sign-in form')
+  check((await admin.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute('content'))) === 'noindex, nofollow', 'admin page is noindex')
+  await admin.goto(`${process.env.ADMIN_URL}/${process.env.ADMIN_PATH}x`)
+  check((await admin.textContent('h1, h2'))?.includes('الصفحة غير موجودة') ?? false, 'admin path with one extra letter is a 404')
+  const res = await admin.request.get(`${process.env.ADMIN_URL}/${process.env.ADMIN_PATH}`)
+  check((res.headers()['x-robots-tag'] ?? '').includes('noindex'), 'admin path sends X-Robots-Tag: noindex')
+  await admin.screenshot({ path: 'e2e/screenshots/admin-login.png' })
+}
 await browser.close()
 
 if (errors.length) {

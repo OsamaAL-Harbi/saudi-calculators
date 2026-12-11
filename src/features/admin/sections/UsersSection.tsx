@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/services/queryKeys'
 import { Button } from '@/components/ui/Button'
 import { fetchUsers, grantAdmin, revokeAdmin } from '../adminService'
-import { Card, ConfirmButton, ErrorText, Loading, Table, td, when } from '../ui'
+import { Card, ConfirmButton, ErrorText, Loading, Table } from '../ui'
+import { td, when } from '../format'
 
 export function UsersSection() {
   const qc = useQueryClient()

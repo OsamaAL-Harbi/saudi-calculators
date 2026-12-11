@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/services/queryKeys'
 import { fetchOverview } from '../adminService'
-import { Card, ErrorText, Loading, when } from '../ui'
+import { Card, ErrorText, Loading } from '../ui'
+import { when } from '../format'
 
 function Stat({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
   return (

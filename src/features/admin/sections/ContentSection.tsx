@@ -15,7 +15,8 @@ import {
   type AdminRule,
   type RuleEdit,
 } from '../adminService'
-import { Card, ConfirmButton, ErrorText, Field, Loading, Table, td, TextArea, Toggle, when } from '../ui'
+import { Card, ConfirmButton, ErrorText, Field, Loading, Table, TextArea, Toggle } from '../ui'
+import { td, when } from '../format'
 
 export function ContentSection() {
   return (

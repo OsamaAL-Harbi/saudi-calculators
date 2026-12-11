@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { NavLink, Route, Routes } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import NotFoundPage from '@/features/NotFoundPage'

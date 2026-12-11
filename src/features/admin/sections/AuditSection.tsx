@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { queryKeys } from '@/services/queryKeys'
 import { AUDIT_PAGE, AuditFilterSchema, exportAudit, fetchAudit, type AuditFilter } from '../adminService'
-import { Card, ErrorText, Field, Loading, Select, Table, td, when } from '../ui'
+import { Card, ErrorText, Field, Loading, Select, Table } from '../ui'
+import { td, when } from '../format'
 
 const TABLES = ['', 'rules', 'sources', 'allowed_domains', 'calculators', 'site_settings', 'user_roles', 'alerts']
 

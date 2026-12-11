@@ -7,3 +7,4 @@ coverage
 test-results
 e2e/screenshots
 *.tsbuildinfo
+!.env.example

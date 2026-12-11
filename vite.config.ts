@@ -14,6 +14,22 @@ const adminPathHash = adminPath ? createHash('sha256').update(adminPath).digest(
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries in their own long-cached files; app code changes do not invalidate them.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('@supabase')) return 'supabase'
+          if (id.includes('/zod/')) return 'zod'
+          if (id.includes('react-router')) return 'router'
+          if (id.includes('@tanstack')) return 'query'
+          if (/\/react(-dom)?\/|scheduler/.test(id)) return 'react'
+          return 'vendor'
+        },
+      },
+    },
+  },
   define: { 'import.meta.env.VITE_ADMIN_PATH_SHA256': JSON.stringify(adminPathHash) },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {

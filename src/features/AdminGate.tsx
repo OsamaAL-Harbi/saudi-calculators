@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { Layout } from '@/components/layout/Layout'
 import { isAdminSegment } from '@/lib/adminPath'
 import NotFoundPage from './NotFoundPage'

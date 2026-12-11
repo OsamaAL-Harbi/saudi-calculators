@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useSeo } from '@/hooks/useSeo'
 import { useI18n } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n/ar'

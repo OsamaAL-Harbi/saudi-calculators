@@ -13,7 +13,8 @@ import {
   NewSourceSchema,
   setSourceEnabled,
 } from '../adminService'
-import { Card, ConfirmButton, ErrorText, Field, Loading, Select, Table, td, Toggle, when } from '../ui'
+import { Card, ConfirmButton, ErrorText, Field, Loading, Select, Table, Toggle } from '../ui'
+import { td, when } from '../format'
 
 export function SourcesSection() {
   const qc = useQueryClient()

@@ -1,16 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { I18nProvider, type Lang } from '@/lib/i18n'
 import { createQueryClient } from '@/lib/queryClient'
-import { ROUTER_FUTURE } from '@/lib/routerFuture'
 import { AppRoutes } from './routes'
 
 function renderAt(path: string, lang: Lang = 'ar') {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <I18nProvider lang={lang}>
-        <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
+        <MemoryRouter initialEntries={[path]}>
           <AppRoutes />
         </MemoryRouter>
       </I18nProvider>
@@ -36,7 +35,7 @@ describe('routes', () => {
   it('end of service shows the sample result and its official source', async () => {
     renderAt('/end-of-service')
     expect(await screen.findByRole('heading', { level: 1, name: 'حاسبة مكافأة نهاية الخدمة' })).toBeInTheDocument()
-    expect(document.getElementById('e-out')?.textContent).toContain('63,106.85')
+    await waitFor(() => expect(document.getElementById('e-out')?.textContent ?? '').toContain('63,106.85'))
     const src = screen.getAllByRole('link', { name: /المصدر الأصلي/ })
     expect(src.length).toBeGreaterThan(0)
     for (const a of src) expect(new URL(a.getAttribute('href') ?? '').hostname.endsWith('.gov.sa')).toBe(true)
@@ -49,7 +48,7 @@ describe('routes', () => {
   ])('%s shows its sample result', async (path, outId, expected) => {
     renderAt(path)
     await screen.findByRole('heading', { level: 1 })
-    expect(document.getElementById(outId)?.textContent).toContain(expected)
+    await waitFor(() => expect(document.getElementById(outId)?.textContent ?? '').toContain(expected))
   })
 
   it('works in English with left-to-right direction', async () => {

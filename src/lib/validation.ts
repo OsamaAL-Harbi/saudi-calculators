@@ -11,7 +11,7 @@ export const amountSchema = z
     if (s === '') return 0
     const n = Number(s)
     const fail = (message: DictKey) => {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+      ctx.addIssue({ code: 'custom', message })
       return z.NEVER
     }
     if (!Number.isFinite(n)) return fail('field.invalidNumber')
@@ -28,7 +28,7 @@ export interface Parsed<T> {
 }
 
 /** Parses a field; on failure returns `fallback` (0 for amounts, like the original site) plus the message key. */
-export function parseField<T>(schema: z.ZodType<T, z.ZodTypeDef, string>, raw: string, fallback: T): Parsed<T> {
+export function parseField<T>(schema: z.ZodType<T, string>, raw: string, fallback: T): Parsed<T> {
   const r = schema.safeParse(raw)
   return r.success ? { value: r.data, error: null } : { value: fallback, error: (r.error.issues[0]?.message ?? 'field.invalidNumber') as DictKey }
 }

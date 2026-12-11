@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router'
 import { Layout } from '@/components/layout/Layout'
 import { Skeleton } from '@/components/ui/Skeleton'
 import EndOfServicePage from '@/features/end-of-service/EndOfServicePage'

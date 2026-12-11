@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { queryKeys } from '@/services/queryKeys'
 import { fetchAlerts, resolveAlert } from '../adminService'
-import { Card, ErrorText, Loading, Toggle, when } from '../ui'
+import { Card, ErrorText, Loading, Toggle } from '../ui'
+import { when } from '../format'
 
 const KIND = { source_failing: 'مصدر يفشل (أكثر من 3 مرات متتالية)', source_changed: 'محتوى المصدر تغيّر: راجع القاعدة', rule_link_broken: 'رابط قاعدة لا يعمل' } as const
 

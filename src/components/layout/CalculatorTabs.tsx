@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink } from 'react-router'
 import { useVisibleCalculators } from '@/hooks/useVisibleCalculators'
 import { useI18n } from '@/lib/i18n'
 

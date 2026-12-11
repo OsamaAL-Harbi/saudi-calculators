@@ -3,7 +3,7 @@
 // admin with an MFA session ("fetch now"). It never changes a rule's value: a changed page raises an
 // alert for a person to review. No AI, no generated content.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
-import { z } from 'npm:zod@3.25.76'
+import { z } from 'npm:zod@4.6.7'
 import {
   decide,
   type FetchMethod,

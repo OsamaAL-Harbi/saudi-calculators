@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { queryKeys } from '@/services/queryKeys'
 import { fetchAdminSources, fetchChecks, fetchRuns } from '../adminService'
-import { Card, ErrorText, Loading, Table, td, Toggle, when } from '../ui'
+import { Card, ErrorText, Loading, Table, Toggle } from '../ui'
+import { td, when } from '../format'
 
 export function JobsSection() {
   const [onlyFailed, setOnlyFailed] = useState(true)

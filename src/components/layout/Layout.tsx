@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { CALCULATORS } from '@/features/registry'
 import { InfoSection } from '@/components/shared/InfoSection'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
