@@ -1,4 +1,4 @@
-import { decide, fetchWhitelisted, metadataFingerprint, readCapped, isWhitelisted, jwtClaims, normalizeBody, safeEqual, sha256Hex, urlHost } from './sourceCheck'
+import { decide, isGone, fetchWhitelisted, metadataFingerprint, readCapped, isWhitelisted, jwtClaims, normalizeBody, safeEqual, sha256Hex, urlHost } from './sourceCheck'
 
 const DOMAINS = ['zatca.gov.sa', 'gosi.gov.sa']
 const enc = (s: string) => new TextEncoder().encode(s)
@@ -140,5 +140,21 @@ describe('large-file helpers', () => {
   it('reads small bodies whole', async () => {
     expect((await readCapped(new Response('abc'), 10))?.byteLength).toBe(3)
     expect(await readCapped(new Response('abcdef'), 3)).toBeNull()
+  })
+})
+
+describe('broken vs unreachable', () => {
+  const prev = { last_content_hash: 'h', consecutive_failures: 0 }
+  it('marks a link broken only when the page is gone', () => {
+    expect(decide(prev, false, null, 404).link_status).toBe('broken')
+    expect(decide(prev, false, null, 410).link_status).toBe('broken')
+  })
+  it('keeps timeouts, blocks and server errors as unverified, but still counts the failure', () => {
+    for (const status of [null, 403, 429, 500, 503]) {
+      const d = decide(prev, false, null, status)
+      expect(d.link_status).toBe('unverified')
+      expect(d.consecutive_failures).toBe(1)
+    }
+    expect(isGone(200)).toBe(false)
   })
 })

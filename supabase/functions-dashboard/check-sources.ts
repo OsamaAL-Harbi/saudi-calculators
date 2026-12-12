@@ -138,7 +138,7 @@ export async function fetchWhitelisted(
   url: string,
   domains: readonly string[],
   fetchImpl: FetchLike,
-  { timeoutMs = 20_000, maxBytes = 8_000_000, maxRedirects = 4 }: FetchOptions = {},
+  { timeoutMs = 45_000, maxBytes = 8_000_000, maxRedirects = 4 }: FetchOptions = {},
 ): Promise<FetchOutcome> {
   let current = url
   for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -152,7 +152,11 @@ export async function fetchWhitelisted(
       res = await fetchImpl(current, {
         redirect: 'manual',
         signal: controller.signal,
-        headers: { 'User-Agent': 'SaudiCalculatorsSourceCheck/1.0', Accept: '*/*' },
+        headers: {
+          'User-Agent': 'SaudiCalculatorsSourceCheck/1.1 (+official-source link checker)',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'ar,en;q=0.8',
+        },
       })
     } catch (e) {
       clearTimeout(timer)
@@ -200,17 +204,23 @@ export interface SourceState {
 export interface Decision {
   status: CheckStatus
   consecutive_failures: number
-  link_status: 'ok' | 'broken'
+  link_status: 'ok' | 'broken' | 'unverified'
   alert: 'source_failing' | 'source_changed' | null
 }
 
-export function decide(prev: SourceState, ok: boolean, hash: string | null): Decision {
+/** Only a page the server says is gone counts as a broken link. Timeouts, blocks (403) and 5xx may be
+ * specific to the checker's network, so the public site then says "not verified" rather than "broken". */
+export function isGone(httpStatus: number | null | undefined): boolean {
+  return httpStatus === 404 || httpStatus === 410
+}
+
+export function decide(prev: SourceState, ok: boolean, hash: string | null, httpStatus: number | null = null): Decision {
   if (!ok) {
     const n = prev.consecutive_failures + 1
     return {
       status: 'failed',
       consecutive_failures: n,
-      link_status: 'broken',
+      link_status: isGone(httpStatus) ? 'broken' : 'unverified',
       alert: n === FAILURE_ALERT_THRESHOLD + 1 ? 'source_failing' : null,
     }
   }
@@ -347,7 +357,7 @@ Deno.serve(async (req) => {
       const started = Date.now()
       const r = await fetchWhitelisted(s.check_url, domains, fetch)
       const hash = r.ok && r.bytes ? await sha256Hex(normalizeBody(r.bytes, r.contentType ?? '', s.fetch_method as FetchMethod)) : null
-      const d = decide({ last_content_hash: s.last_content_hash, consecutive_failures: s.consecutive_failures }, r.ok, hash)
+      const d = decide({ last_content_hash: s.last_content_hash, consecutive_failures: s.consecutive_failures }, r.ok, hash, r.status)
       results[s.slug] = d.status
 
       await db.from('source_checks').insert({
@@ -390,7 +400,7 @@ Deno.serve(async (req) => {
       const r = await fetchWhitelisted(rule.source_url, domains, fetch)
       if (r.ok) {
         await db.from('rules').update({ verified_at: new Date().toISOString() }).eq('id', rule.id)
-      } else {
+      } else if (isGone(r.status)) {
         await db.from('alerts').insert({ source_id: rule.source_id, kind: 'rule_link_broken', message: `رابط القاعدة ${rule.key} لا يعمل: ${r.error ?? ''}`.slice(0, 2000) })
       }
     }

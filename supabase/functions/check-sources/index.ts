@@ -6,6 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { z } from 'npm:zod@4.6.7'
 import {
   decide,
+  isGone,
   type FetchMethod,
   fetchWhitelisted,
   jwtClaims,
@@ -122,7 +123,7 @@ Deno.serve(async (req) => {
       const started = Date.now()
       const r = await fetchWhitelisted(s.check_url, domains, fetch)
       const hash = r.ok && r.bytes ? await sha256Hex(normalizeBody(r.bytes, r.contentType ?? '', s.fetch_method as FetchMethod)) : null
-      const d = decide({ last_content_hash: s.last_content_hash, consecutive_failures: s.consecutive_failures }, r.ok, hash)
+      const d = decide({ last_content_hash: s.last_content_hash, consecutive_failures: s.consecutive_failures }, r.ok, hash, r.status)
       results[s.slug] = d.status
 
       await db.from('source_checks').insert({
@@ -165,7 +166,7 @@ Deno.serve(async (req) => {
       const r = await fetchWhitelisted(rule.source_url, domains, fetch)
       if (r.ok) {
         await db.from('rules').update({ verified_at: new Date().toISOString() }).eq('id', rule.id)
-      } else {
+      } else if (isGone(r.status)) {
         await db.from('alerts').insert({ source_id: rule.source_id, kind: 'rule_link_broken', message: `رابط القاعدة ${rule.key} لا يعمل: ${r.error ?? ''}`.slice(0, 2000) })
       }
     }
