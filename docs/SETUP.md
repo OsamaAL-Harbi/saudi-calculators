@@ -56,7 +56,7 @@ select vault.create_secret('<السر>', 'cron_secret');
 | `VITE_SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` | عام |
 | `VITE_SUPABASE_ANON_KEY` | من **Settings ← API** (anon public) | عام بطبيعته، RLS يحمي البيانات |
 | `VITE_SITE_URL` | `https://your-domain.sa` | للروابط الأساسية و sitemap |
-| `ADMIN_PATH` | `ctrl-` + 12–40 حرفاً صغيراً/رقماً | **سري**: لا تضعه في المستودع. يصل للمتصفح كبصمة SHA-256 فقط |
+| `ADMIN_PATH` | `ctrl-` + 12–40 حرفاً صغيراً/رقماً | اختياري. **سري**: لا تضعه في المستودع. المرجع هو بصمته في `admin-path.sha256` (البصمة علنية أصلاً في ملفات الموقع). لتغيير المسار: `printf %s ctrl-... \| sha256sum` وضع الناتج في الملف |
 
 ولّد مساراً عشوائياً:
 ```bash

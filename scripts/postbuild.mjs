@@ -13,6 +13,9 @@ const dist = new URL('../dist/', import.meta.url).pathname
 const site = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '')
 const adminPath = (process.env.ADMIN_PATH ?? '').trim()
 if (adminPath && !/^ctrl-[a-z0-9]{12,40}$/.test(adminPath)) throw new Error('ADMIN_PATH must look like ctrl-<12-40 lowercase letters or digits>')
+// The noindex header needs the real path; only emit it when ADMIN_PATH matches the committed hash (if any).
+const committedAdminHash = existsSync('admin-path.sha256') ? readFileSync('admin-path.sha256', 'utf8').trim() : ''
+const headerAdminPath = adminPath && (!committedAdminHash || createHash('sha256').update(adminPath).digest('hex') === committedAdminHash) ? adminPath : ''
 if (!site) console.warn('[postbuild] VITE_SITE_URL is not set: canonical links and sitemap use relative paths only')
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -83,7 +86,7 @@ if (existsSync(swPath)) writeFileSync(swPath, readFileSync(swPath, 'utf8').repla
 
 // Hosting headers (Netlify / Cloudflare Pages read dist/_headers; Vercel reads vercel.json).
 const base = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
-const adminBlock = adminPath ? `\n/${adminPath}\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Cache-Control: no-store\n/${adminPath}/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Cache-Control: no-store\n` : ''
+const adminBlock = headerAdminPath ? `\n/${headerAdminPath}\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Cache-Control: no-store\n/${headerAdminPath}/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Cache-Control: no-store\n` : ''
 writeFileSync(join(dist, '_headers'), base + adminBlock)
 // Unknown paths: the SPA shell. Hosts that honour _redirects serve the app; the app itself shows 404 content.
-console.info(`[postbuild] ${pages.length} route heads, sitemap (${indexed.length} urls), robots.txt, sw ${buildId}${adminPath ? ', admin noindex header' : ''}`)
+console.info(`[postbuild] ${pages.length} route heads, sitemap (${indexed.length} urls), robots.txt, sw ${buildId}${headerAdminPath ? ', admin noindex header' : ''}`)
