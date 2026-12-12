@@ -59,7 +59,7 @@ export function CalculatorShell<K extends keyof Rules>({
   return (
     <div className={GRID}>
       {children(rules as NonNullable<Rules[K]>, data)}
-      <AdSlot />
+      <AdSlot placement="calculator" />
       <SourcesPanel ruleSet={data} calculator={calculator} />
     </div>
   )

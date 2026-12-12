@@ -26,6 +26,7 @@ const pages = [
   ...CALCULATORS.map((c) => ({ path: c.path, title: `${ar[c.title]} | ${ar['site.name']}`, description: `${ar[c.title]}: ${ar[c.description]} ${ar['site.description']}` })),
   { path: '/sources', title: `${ar['rules.title']} | ${ar['site.name']}`, description: ar['rules.lead'] },
   { path: '/about', title: `${ar['about.title']} | ${ar['site.name']}`, description: ar['about.lead'] },
+  { path: '/privacy', title: `${ar['privacy.title']} | ${ar['site.name']}`, description: ar['privacy.lead'] },
   { path: '/saved', title: `${ar['saved.title']} | ${ar['site.name']}`, description: ar['saved.lead'], noindex: true },
 ]
 for (const p of STATIC_PAGES) if (!pages.some((x) => x.path === p)) throw new Error(`no SEO entry for ${p}`)

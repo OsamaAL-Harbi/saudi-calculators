@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { AdSlot } from '@/components/shared/AdSlot'
 import { useSeo } from '@/hooks/useSeo'
 import { useSiteConfig } from '@/hooks/useSiteConfig'
 import { useVisibleCalculators } from '@/hooks/useVisibleCalculators'
@@ -81,6 +82,7 @@ export default function HomePage() {
           ))}
         </ul>
       )}
+      {shown.length > 0 && <AdSlot placement="home" />}
     </>
   )
 }

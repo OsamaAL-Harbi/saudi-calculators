@@ -19,7 +19,7 @@ export const CALCULATORS: CalculatorMeta[] = [
   { slug: 'vat', path: '/vat', label: 'calc.vat', title: 'calc.vat.title', description: 'calc.vat.desc', legacyHash: 'vat', keywords: 'ضريبه القيمه المضافه 15 vat tax' },
 ]
 
-export const STATIC_PAGES = ['/', '/sources', '/saved', '/about'] as const
+export const STATIC_PAGES = ['/', '/sources', '/saved', '/about', '/privacy'] as const
 
 export function calculatorMeta(slug: CalculatorSlug): CalculatorMeta {
   const meta = CALCULATORS.find((c) => c.slug === slug)

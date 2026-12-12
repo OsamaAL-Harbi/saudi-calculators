@@ -13,6 +13,7 @@ import ZakatPage from '@/features/zakat/ZakatPage'
 const RulesPage = lazy(() => import('@/features/rules/RulesPage'))
 const SavedPage = lazy(() => import('@/features/saved/SavedPage'))
 const AboutPage = lazy(() => import('@/features/about/AboutPage'))
+const PrivacyPage = lazy(() => import('@/features/privacy/PrivacyPage'))
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Skeleton className="h-[320px]" />}>{children}</Suspense>
@@ -31,6 +32,7 @@ export function AppRoutes() {
         <Route path="sources" element={<Lazy><RulesPage /></Lazy>} />
         <Route path="saved" element={<Lazy><SavedPage /></Lazy>} />
         <Route path="about" element={<Lazy><AboutPage /></Lazy>} />
+        <Route path="privacy" element={<Lazy><PrivacyPage /></Lazy>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

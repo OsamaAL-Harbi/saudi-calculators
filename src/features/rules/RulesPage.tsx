@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { AdSlot } from '@/components/shared/AdSlot'
 import { EntityBadge } from '@/components/shared/EntityBadge'
 import { Button } from '@/components/ui/Button'
 import { inputClass, labelClass } from '@/components/ui/fieldStyles'
@@ -183,6 +184,7 @@ export default function RulesPage() {
           </Button>
         </nav>
       )}
+      <AdSlot placement="rules" />
     </>
   )
 }

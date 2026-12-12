@@ -89,4 +89,10 @@ describe('routes', () => {
     renderAt('/ctrl-guessedpath123456')
     expect(await screen.findByRole('heading', { name: 'الصفحة غير موجودة' })).toBeInTheDocument()
   })
+
+  it('shows the privacy policy with the Google ads disclosure', async () => {
+    renderAt('/privacy')
+    expect(await screen.findByRole('heading', { level: 1, name: 'سياسة الخصوصية' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /إعدادات الإعلانات في Google/ })).toHaveAttribute('href', 'https://adssettings.google.com/')
+  })
 })

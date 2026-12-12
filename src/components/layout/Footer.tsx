@@ -14,6 +14,9 @@ export function Footer() {
           <Link to="/sources" className="text-bg">
             {t('nav.sources')}
           </Link>
+          <Link to="/privacy" className="text-bg">
+            {t('nav.privacy')}
+          </Link>
         </p>
         <p className="m-0 opacity-85">{t('footer.rights')}</p>
       </div>

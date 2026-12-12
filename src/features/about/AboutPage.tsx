@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { AdSlot } from '@/components/shared/AdSlot'
 import { useSeo } from '@/hooks/useSeo'
 import { useI18n } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n/ar'
@@ -26,6 +27,11 @@ export default function AboutPage() {
               ))}
             </ul>
           )}
+          {s === 'privacy' && (
+            <Link to="/privacy" className="mt-2 inline-flex min-h-[44px] items-center font-bold text-ink underline">
+              {t('nav.privacy')}
+            </Link>
+          )}
           {s === 'report' && (
             <Link to="/sources" className="mt-2 inline-flex min-h-[44px] items-center font-bold text-ink underline">
               {t('nav.sources')}
@@ -33,6 +39,7 @@ export default function AboutPage() {
           )}
         </section>
       ))}
+      <AdSlot placement="about" />
     </article>
   )
 }
