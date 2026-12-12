@@ -11,7 +11,7 @@ import { CALCULATORS, STATIC_PAGES } from '../src/features/registry.ts'
 
 const dist = new URL('../dist/', import.meta.url).pathname
 const site = (process.env.VITE_SITE_URL ?? '').replace(/\/$/, '')
-const adminPath = process.env.ADMIN_PATH ?? ''
+const adminPath = (process.env.ADMIN_PATH ?? '').trim()
 if (adminPath && !/^ctrl-[a-z0-9]{12,40}$/.test(adminPath)) throw new Error('ADMIN_PATH must look like ctrl-<12-40 lowercase letters or digits>')
 if (!site) console.warn('[postbuild] VITE_SITE_URL is not set: canonical links and sitemap use relative paths only')
 

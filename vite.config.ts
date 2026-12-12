@@ -8,9 +8,11 @@ import { fileURLToPath, URL } from 'node:url'
  * The admin path is a build-time secret (ADMIN_PATH, no VITE_ prefix, so Vite never exposes it).
  * Only its SHA-256 reaches the browser bundle; the app compares the visited path against the hash.
  */
-const adminPath = process.env.ADMIN_PATH ?? ''
+const adminPath = (process.env.ADMIN_PATH ?? '').trim()
 if (adminPath && !/^ctrl-[a-z0-9]{12,40}$/.test(adminPath)) throw new Error('ADMIN_PATH must look like ctrl-<12-40 lowercase letters or digits>')
 const adminPathHash = adminPath ? createHash('sha256').update(adminPath).digest('hex') : ''
+// Shown in the build log so a missing ADMIN_PATH is easy to spot (the path itself is never printed).
+process.stdout.write(`${adminPath ? `[admin] panel enabled (path hash ${adminPathHash.slice(0, 8)}…)` : '[admin] ADMIN_PATH not set: admin panel disabled'}\n`)
 
 export default defineConfig({
   plugins: [react()],
