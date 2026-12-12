@@ -74,6 +74,8 @@ export interface FetchOutcome {
   contentType?: string
   finalUrl?: string
   error?: string
+  /** 'metadata' when the file was too large to download and was identified by its size/ETag/Last-Modified. */
+  fingerprint?: 'content' | 'metadata'
 }
 
 export interface FetchOptions {
@@ -84,12 +86,48 @@ export interface FetchOptions {
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>
 
+/**
+ * Identifies a file from its headers when it is too large to download. Needs an ETag or Last-Modified,
+ * so a change in the file still changes the fingerprint.
+ */
+export function metadataFingerprint(h: Headers): string | null {
+  const etag = h.get('etag')
+  const modified = h.get('last-modified')
+  if (!etag && !modified) return null
+  return `meta|len=${h.get('content-length') ?? ''}|etag=${etag ?? ''}|modified=${modified ?? ''}`
+}
+
+/** Reads the body but stops (and returns null) as soon as it passes maxBytes, so a huge file never fills memory. */
+export async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array | null> {
+  if (!res.body) return new Uint8Array(await res.arrayBuffer())
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => undefined)
+      return null
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) {
+    out.set(c, at)
+    at += c.byteLength
+  }
+  return out
+}
+
 /** Fetches a whitelisted URL, following redirects by hand so every hop is checked against the whitelist. */
 export async function fetchWhitelisted(
   url: string,
   domains: readonly string[],
   fetchImpl: FetchLike,
-  { timeoutMs = 20_000, maxBytes = 15_000_000, maxRedirects = 4 }: FetchOptions = {},
+  { timeoutMs = 20_000, maxBytes = 8_000_000, maxRedirects = 4 }: FetchOptions = {},
 ): Promise<FetchOutcome> {
   let current = url
   for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -117,11 +155,25 @@ export async function fetchWhitelisted(
       continue
     }
     try {
-      if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}` }
-      const buf = new Uint8Array(await res.arrayBuffer())
-      if (buf.byteLength > maxBytes) return { ok: false, status: res.status, error: 'response too large' }
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => undefined)
+        return { ok: false, status: res.status, error: `HTTP ${res.status}` }
+      }
+      const contentType = res.headers.get('content-type') ?? ''
+      const meta = metadataFingerprint(res.headers)
+      const tooLarge = (): FetchOutcome =>
+        meta
+          ? { ok: true, status: res.status, bytes: new TextEncoder().encode(meta), contentType: 'application/x-file-metadata', finalUrl: current, fingerprint: 'metadata' }
+          : { ok: false, status: res.status, error: 'response too large' }
+      const declared = Number(res.headers.get('content-length'))
+      if (Number.isFinite(declared) && declared > maxBytes) {
+        await res.body?.cancel().catch(() => undefined)
+        return tooLarge()
+      }
+      const buf = await readCapped(res, maxBytes)
+      if (!buf) return tooLarge()
       if (buf.byteLength < 64) return { ok: false, status: res.status, error: 'empty response' }
-      return { ok: true, status: res.status, bytes: buf, contentType: res.headers.get('content-type') ?? '', finalUrl: current }
+      return { ok: true, status: res.status, bytes: buf, contentType, finalUrl: current, fingerprint: 'content' }
     } finally {
       clearTimeout(timer)
     }

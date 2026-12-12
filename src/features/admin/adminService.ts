@@ -207,8 +207,12 @@ export async function fetchNow(sourceSlug?: string) {
   const body = sourceSlug ? { trigger: 'manual', source: NewSourceSchema.shape.slug.parse(sourceSlug) } : { trigger: 'manual' }
   const { data, error } = await db().functions.invoke('check-sources', { body })
   if (error) throw new Error(error.message)
-  return data as unknown
+  return FetchNowResultSchema.parse(data)
 }
+export const FetchNowResultSchema = z.union([
+  z.object({ status: z.literal('dispatched'), dispatched: z.number().int() }),
+  z.object({ status: z.string(), results: z.record(z.string(), z.string()) }),
+])
 
 // ---------- monitoring ----------
 export const CronRunSchema = z.object({

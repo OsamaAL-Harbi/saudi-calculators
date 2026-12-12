@@ -68,6 +68,8 @@ select pg_temp.expect_denied('select * from public.page_views', 'anon reads page
 select pg_temp.expect_denied('select * from public.admin_list_users()', 'anon lists users');
 select pg_temp.expect_denied('select public.admin_overview()', 'anon reads admin overview');
 select pg_temp.expect_denied($$select private.hit_rate_limit('x', 1, 60)$$, 'anon calls hit_rate_limit directly');
+select pg_temp.expect_denied('select public.edge_dispatch_source_checks()', 'anon triggers source checks');
+select pg_temp.expect_denied('select private.dispatch_source_checks()', 'anon calls the dispatcher directly');
 select pg_temp.expect_denied($$update public.site_settings set value = '{"enabled": true}' where key = 'maintenance'$$, 'anon enables maintenance');
 select pg_temp.expect_rows($$select * from public.search_rules('نصاب')$$, 2, 'anon Arabic search finds the two nisab rules');
 select pg_temp.expect_rows($$select * from public.search_rules('VAT')$$, 1, 'anon English search finds VAT');
@@ -105,6 +107,7 @@ select pg_temp.expect_rows('select * from public.alerts', 0, 'user sees no alert
 select pg_temp.expect_rows($$update public.rules set value = '0.5' where key = 'vat.rate' returning 1$$, 0, 'user cannot edit rules');
 select pg_temp.expect_rows($$delete from public.rules returning 1$$, 0, 'user cannot delete rules');
 select pg_temp.expect_denied('select * from public.admin_list_users()', 'user lists users');
+select pg_temp.expect_denied('select public.edge_dispatch_source_checks()', 'signed-in user triggers source checks');
 select pg_temp.expect_denied('select public.admin_overview()', 'user reads admin overview');
 rollback;
 

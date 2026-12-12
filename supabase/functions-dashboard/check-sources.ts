@@ -85,6 +85,8 @@ export interface FetchOutcome {
   contentType?: string
   finalUrl?: string
   error?: string
+  /** 'metadata' when the file was too large to download and was identified by its size/ETag/Last-Modified. */
+  fingerprint?: 'content' | 'metadata'
 }
 
 export interface FetchOptions {
@@ -95,12 +97,48 @@ export interface FetchOptions {
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>
 
+/**
+ * Identifies a file from its headers when it is too large to download. Needs an ETag or Last-Modified,
+ * so a change in the file still changes the fingerprint.
+ */
+export function metadataFingerprint(h: Headers): string | null {
+  const etag = h.get('etag')
+  const modified = h.get('last-modified')
+  if (!etag && !modified) return null
+  return `meta|len=${h.get('content-length') ?? ''}|etag=${etag ?? ''}|modified=${modified ?? ''}`
+}
+
+/** Reads the body but stops (and returns null) as soon as it passes maxBytes, so a huge file never fills memory. */
+export async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array | null> {
+  if (!res.body) return new Uint8Array(await res.arrayBuffer())
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => undefined)
+      return null
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) {
+    out.set(c, at)
+    at += c.byteLength
+  }
+  return out
+}
+
 /** Fetches a whitelisted URL, following redirects by hand so every hop is checked against the whitelist. */
 export async function fetchWhitelisted(
   url: string,
   domains: readonly string[],
   fetchImpl: FetchLike,
-  { timeoutMs = 20_000, maxBytes = 15_000_000, maxRedirects = 4 }: FetchOptions = {},
+  { timeoutMs = 20_000, maxBytes = 8_000_000, maxRedirects = 4 }: FetchOptions = {},
 ): Promise<FetchOutcome> {
   let current = url
   for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -128,11 +166,25 @@ export async function fetchWhitelisted(
       continue
     }
     try {
-      if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}` }
-      const buf = new Uint8Array(await res.arrayBuffer())
-      if (buf.byteLength > maxBytes) return { ok: false, status: res.status, error: 'response too large' }
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => undefined)
+        return { ok: false, status: res.status, error: `HTTP ${res.status}` }
+      }
+      const contentType = res.headers.get('content-type') ?? ''
+      const meta = metadataFingerprint(res.headers)
+      const tooLarge = (): FetchOutcome =>
+        meta
+          ? { ok: true, status: res.status, bytes: new TextEncoder().encode(meta), contentType: 'application/x-file-metadata', finalUrl: current, fingerprint: 'metadata' }
+          : { ok: false, status: res.status, error: 'response too large' }
+      const declared = Number(res.headers.get('content-length'))
+      if (Number.isFinite(declared) && declared > maxBytes) {
+        await res.body?.cancel().catch(() => undefined)
+        return tooLarge()
+      }
+      const buf = await readCapped(res, maxBytes)
+      if (!buf) return tooLarge()
       if (buf.byteLength < 64) return { ok: false, status: res.status, error: 'empty response' }
-      return { ok: true, status: res.status, bytes: buf, contentType: res.headers.get('content-type') ?? '', finalUrl: current }
+      return { ok: true, status: res.status, bytes: buf, contentType, finalUrl: current, fingerprint: 'content' }
     } finally {
       clearTimeout(timer)
     }
@@ -238,9 +290,6 @@ Deno.serve(async (req) => {
     actor = userData.user.id
     const { data: ok } = await db.rpc('edge_hit_rate_limit', { _bucket: `check-sources:user:${actor}`, _max: 5, _window_seconds: 60 })
     if (ok === false) return json({ error: 'too many requests' }, 429)
-  } else {
-    const { data: ok } = await db.rpc('edge_hit_rate_limit', { _bucket: 'check-sources:cron', _max: 2, _window_seconds: 600 })
-    if (ok === false) return json({ error: 'too many requests' }, 429)
   }
 
   let body: z.infer<typeof Body>
@@ -250,9 +299,34 @@ Deno.serve(async (req) => {
     return json({ error: 'invalid request' }, 400)
   }
 
+  if (isCron) {
+    // Per-source calls from the dispatcher get their own small budget; a bare cron call (dispatch) another.
+    const bucket = body.source ? `check-sources:cron:${body.source}` : 'check-sources:cron'
+    const { data: ok } = await db.rpc('edge_hit_rate_limit', { _bucket: bucket, _max: 3, _window_seconds: 600 })
+    if (ok === false) return json({ error: 'too many requests' }, 429)
+  }
+
+  // Runs that never finished (the worker was stopped) are closed as failed, so they never look current.
+  await db
+    .from('cron_runs')
+    .update({ finished_at: new Date().toISOString(), status: 'failed', details: { error: 'did not finish (stopped or timed out)' } })
+    .eq('status', 'running')
+    .lt('started_at', new Date(Date.now() - 10 * 60_000).toISOString())
+
+  // No source named: hand out one call per enabled source (each gets its own time and memory budget).
+  if (!body.source) {
+    const { data: dispatched, error: dispatchError } = await db.rpc('edge_dispatch_source_checks')
+    if (dispatchError) {
+      log('error', 'dispatch failed', { error: dispatchError.message })
+      return json({ error: 'dispatch failed' }, 500)
+    }
+    log('info', 'dispatched source checks', { dispatched, actor })
+    return json({ status: 'dispatched', dispatched })
+  }
+
   const { data: run } = await db
     .from('cron_runs')
-    .insert({ job: 'check-sources', trigger: isCron ? 'cron' : 'manual', details: actor ? { actor } : {} })
+    .insert({ job: 'check-sources', trigger: isCron ? 'cron' : 'manual', details: { source: body.source, ...(actor ? { actor } : {}) } })
     .select('id')
     .single()
 
@@ -261,9 +335,11 @@ Deno.serve(async (req) => {
     if (dErr) throw dErr
     const domains = (domainRows ?? []).map((d) => d.domain as string)
 
-    let q = db.from('sources').select('id, slug, check_url, fetch_method, last_content_hash, consecutive_failures, total_checks, failed_checks').eq('is_enabled', true)
-    if (body.source) q = q.eq('slug', body.source)
-    const { data: sources, error: sErr } = await q
+    const { data: sources, error: sErr } = await db
+      .from('sources')
+      .select('id, slug, check_url, fetch_method, last_content_hash, consecutive_failures, total_checks, failed_checks')
+      .eq('is_enabled', true)
+      .eq('slug', body.source)
     if (sErr) throw sErr
 
     const results: Record<string, string> = {}
@@ -296,17 +372,22 @@ Deno.serve(async (req) => {
         // Rules that cite exactly this document are verified by this successful check.
         await db.from('rules').update({ verified_at: new Date().toISOString() }).eq('source_id', s.id).eq('source_url', s.check_url)
       }
-      log(r.ok ? 'info' : 'warn', 'source checked', { source: s.slug, status: d.status, http: r.status, error: r.error })
+      log(r.ok ? 'info' : 'warn', 'source checked', { source: s.slug, status: d.status, http: r.status, error: r.error, fingerprint: r.fingerprint })
     }
 
     // Rules citing a different page than their source's check_url: verify that link on its own.
-    const { data: rules } = await db.from('rules').select('id, key, source_id, source_url, sources!inner(check_url, is_enabled)').eq('is_published', true)
+    const checkedIds = (sources ?? []).map((x) => x.id as string)
+    const { data: rules } = await db
+      .from('rules')
+      .select('id, key, source_id, source_url, sources!inner(check_url, is_enabled)')
+      .eq('is_published', true)
+      .in('source_id', checkedIds)
     const extra = (rules ?? []).filter((x) => {
       const src = x.sources as unknown as { check_url: string; is_enabled: boolean }
       return src.is_enabled && x.source_url !== src.check_url
     })
     for (const rule of extra) {
-      const r = await fetchWhitelisted(rule.source_url, domains, fetch, { maxBytes: 15_000_000 })
+      const r = await fetchWhitelisted(rule.source_url, domains, fetch)
       if (r.ok) {
         await db.from('rules').update({ verified_at: new Date().toISOString() }).eq('id', rule.id)
       } else {
@@ -315,8 +396,10 @@ Deno.serve(async (req) => {
     }
 
     const failed = Object.values(results).filter((v) => v === 'failed').length
-    const status = failed === 0 ? 'ok' : failed === Object.keys(results).length ? 'failed' : 'partial'
-    if (run) await db.from('cron_runs').update({ finished_at: new Date().toISOString(), status, details: { results, actor } }).eq('id', run.id)
+    const checked = Object.keys(results).length
+    const status = checked === 0 || failed === checked ? 'failed' : failed === 0 ? 'ok' : 'partial'
+    if (checked === 0) results[body.source] = 'not checked: source disabled or unknown'
+    if (run) await db.from('cron_runs').update({ finished_at: new Date().toISOString(), status, details: { source: body.source, results, ...(actor ? { actor } : {}) } }).eq('id', run.id)
     return json({ status, results })
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)

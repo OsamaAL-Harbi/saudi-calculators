@@ -38,7 +38,9 @@ export function SourcesSection() {
       >
         {now.isSuccess && (
           <p role="status" className="m-0 mb-2">
-            تم الفحص.
+            {'dispatched' in now.data
+              ? `بدأ فحص ${now.data.dispatched} مصدر في الخلفية. حدّث الصفحة بعد دقيقة لترى النتائج.`
+              : `تم الفحص: ${Object.entries(now.data.results).map(([k, v]) => `${k} (${v})`).join('، ')}`}
           </p>
         )}
         <ErrorText error={now.error ?? enable.error} />

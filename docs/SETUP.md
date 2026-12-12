@@ -9,7 +9,7 @@
    ```bash
    supabase login
    supabase link --project-ref <PROJECT_REF>
-   supabase db push                       # يطبّق الملفات الثلاثة في supabase/migrations
+   supabase db push                       # يطبّق كل ملفات supabase/migrations بالترتيب
    ```
 3. من لوحة Supabase: **Database ← Extensions** تأكد أن `pg_cron` و `pg_net` مفعّلة. إذا فعّلتها بعد `db push`، شغّل محتوى
    `supabase/migrations/20261211000003_schedule.sql` مرة ثانية من **SQL Editor**.
@@ -27,12 +27,15 @@ openssl rand -hex 32
 supabase secrets set CRON_SECRET=<السر> SITE_ORIGIN=https://your-domain.sa
 supabase functions deploy check-sources
 ```
+أو بدون CLI: من **Edge Functions ← Deploy a new function ← Via Editor** باسم `check-sources`، والصق
+`supabase/functions-dashboard/check-sources.ts` (يتولّد بـ `node scripts/bundle-function.mjs`)، ثم أطفئ **Verify JWT** في إعدادات الدالة.
 وفي **SQL Editor** (نفس السر):
 ```sql
 select vault.create_secret('https://<PROJECT_REF>.supabase.co', 'project_url');
 select vault.create_secret('<السر>', 'cron_secret');
 ```
-المهمة تعمل كل 6 ساعات (الدقيقة 17). للتأكد: **Database ← Cron Jobs**، أو قسم "المهام والأخطاء" في اللوحة.
+المهمة تعمل كل 6 ساعات (الدقيقة 17)، وتفحص كل مصدر في طلب مستقل حتى لا يستهلك مصدر بطيء أو ملف كبير وقت الباقين.
+الملفات الأكبر من 8 ميغابايت تُعرَّف ببصمة من رؤوسها (الحجم وETag وتاريخ التعديل) بدل تحميلها. للتأكد: **Database ← Cron Jobs**، أو قسم "المهام والأخطاء" في اللوحة.
 
 ## 3. حساب المشرف
 

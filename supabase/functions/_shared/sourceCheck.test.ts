@@ -1,4 +1,4 @@
-import { decide, fetchWhitelisted, isWhitelisted, jwtClaims, normalizeBody, safeEqual, sha256Hex, urlHost } from './sourceCheck'
+import { decide, fetchWhitelisted, metadataFingerprint, readCapped, isWhitelisted, jwtClaims, normalizeBody, safeEqual, sha256Hex, urlHost } from './sourceCheck'
 
 const DOMAINS = ['zatca.gov.sa', 'gosi.gov.sa']
 const enc = (s: string) => new TextEncoder().encode(s)
@@ -110,5 +110,35 @@ describe('helpers', () => {
     const payload = btoa(JSON.stringify({ sub: 'u1', aal: 'aal2' })).replace(/=+$/, '')
     expect(jwtClaims(`h.${payload}.s`)).toEqual({ sub: 'u1', aal: 'aal2' })
     expect(jwtClaims('garbage')).toEqual({})
+  })
+
+  it('identifies a file that is too large by its headers instead of downloading it', async () => {
+    let pulled = false
+    const body = new ReadableStream({ pull: () => { pulled = true } }, { highWaterMark: 0 })
+    const r = await fetchWhitelisted('https://gosi.gov.sa/big.pdf', DOMAINS, async () =>
+      new Response(body, { headers: { 'content-length': '50000000', etag: '"v7"', 'last-modified': 'Mon, 01 Dec 2026 00:00:00 GMT' } }), { maxBytes: 1000 })
+    expect(r.ok).toBe(true)
+    expect(r.fingerprint).toBe('metadata')
+    expect(new TextDecoder().decode(r.bytes)).toContain('etag="v7"')
+    expect(pulled).toBe(false)
+  })
+
+  it('stops reading a stream without length as soon as it passes the cap', async () => {
+    let sent = 0
+    const endless = new ReadableStream<Uint8Array>({ pull: (c) => { sent += 1; c.enqueue(new Uint8Array(500)) } })
+    const r = await fetchWhitelisted('https://gosi.gov.sa/stream', DOMAINS, async () => new Response(endless), { maxBytes: 2000 })
+    expect(r).toMatchObject({ ok: false, error: 'response too large' })
+    expect(sent).toBeLessThan(10)
+  })
+})
+
+describe('large-file helpers', () => {
+  it('needs an ETag or Last-Modified to fingerprint by metadata', () => {
+    expect(metadataFingerprint(new Headers({ 'content-length': '10' }))).toBeNull()
+    expect(metadataFingerprint(new Headers({ 'last-modified': 'x' }))).toContain('modified=x')
+  })
+  it('reads small bodies whole', async () => {
+    expect((await readCapped(new Response('abc'), 10))?.byteLength).toBe(3)
+    expect(await readCapped(new Response('abcdef'), 3)).toBeNull()
   })
 })
